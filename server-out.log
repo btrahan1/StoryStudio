@@ -1,0 +1,3 @@
+[storystudio] listening on http://127.0.0.1:5200
+[storystudio] LLM=http://127.0.0.1:8081/v1/chat/completions  TTS=http://127.0.0.1:4000  COMFY=http://192.168.0.17:8188  FFMPEG=OK
+[storystudio] POST /api/projects/02a9caa3d1/animate failed: [WinError 10053] An established connection was aborted by the software in your host machine

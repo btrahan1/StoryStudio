@@ -1,0 +1,36 @@
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 59414)
+Traceback (most recent call last):
+  File "C:\Projects\StoryStudio\server.py", line 1804, in do_POST
+    self._send_json(200, {"project": proj})
+  File "C:\Projects\StoryStudio\server.py", line 1544, in _send_json
+    self.wfile.write(raw)
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\socketserver.py", line 834, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\socketserver.py", line 691, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\socketserver.py", line 361, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\socketserver.py", line 755, in __init__
+    self.handle()
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Projects\StoryStudio\server.py", line 1822, in do_POST
+    self._send_json(500, {"error": str(e)})
+  File "C:\Projects\StoryStudio\server.py", line 1543, in _send_json
+    self.end_headers()
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Users\Bart\AppData\Local\Programs\Python\Python311\Lib\socketserver.py", line 834, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------

@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StoryStudio</title>
+<style>
+  :root {
+    --bg: #0b0c14;
+    --panel: #141624;
+    --panel2: #1b1e31;
+    --border: #2a2e47;
+    --ink: #eef0f8;
+    --dim: #8f95b2;
+    --accent: #a78bfa;
+    --accent2: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh; line-height: 1.45;
+  }
+
+  /* ---- Top Bar ---- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 24px; background: rgba(11, 12, 20, 0.92);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  .brand span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--dim);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .pill.ok { color: var(--ink); border-color: rgba(52,211,153,.35); }
+  .pill.ok .dot { background: var(--ok); }
+  .pill.bad .dot { background: var(--err); }
+
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  select, input, textarea {
+    background: var(--panel2); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 10px;
+    font-family: inherit; font-size: 14px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  select { padding: 7px 10px; }
+
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border-radius: 10px; padding: 8px 14px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--ink); transition: all .15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); background: #232740; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #090a12; border: none;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.danger { color: var(--err); }
+  button.danger:hover:not(:disabled) { border-color: var(--err); background: rgba(248,113,113,.12); }
+  button.sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+
+  /* ---- Step Tabs ---- */
+  .steps {
+    display: flex; justify-content: center; gap: 8px;
+    padding: 16px 24px 6px;
+  }
+  .step-tab {
+    padding: 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    color: var(--dim); background: transparent; border: 1px solid transparent;
+  }
+  .step-tab.active {
+    color: var(--ink); background: var(--panel); border-color: var(--accent);
+  }
+
+  main { max-width: 1360px; margin: 0 auto; padding: 16px 24px 60px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ---- Step 1: Pitch ---- */
+  .pitch-card {
+    max-width: 820px; margin: 16px auto; padding: 28px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+  }
+  .pitch-card h2 { font-size: 24px; margin-bottom: 6px; }
+  .pitch-card .sub { color: var(--dim); font-size: 14.5px; margin-bottom: 20px; }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 13px; color: var(--dim); margin-bottom: 7px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .pitch-card textarea { width: 100%; min-height: 110px; padding: 14px; font-size: 15.5px; resize: vertical; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    font-size: 12.5px; font-weight: 500; padding: 5px 11px; border-radius: 999px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--dim); cursor: pointer;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--accent2); }
+  .chip.selected { background: rgba(167,139,250,.18); border-color: var(--accent); color: var(--ink); }
+
+  .style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .style-opt {
+    padding: 12px; border-radius: 12px; background: var(--panel2);
+    border: 1px solid var(--border); cursor: pointer; text-align: left;
+  }
+  .style-opt:hover { border-color: var(--accent2); }
+  .style-opt.selected { border-color: var(--accent); background: rgba(167,139,250,.15); }
+  .style-opt .st-name { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .style-opt .st-desc { font-size: 12px; color: var(--dim); margin-top: 3px; }
+
+  .pitch-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; gap: 14px; flex-wrap: wrap; }
+  .pitch-footer .primary { padding: 12px 26px; font-size: 15.5px; }
+
+  /* ---- Step 2: Storyboard ---- */
+  .board-head {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .board-head-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .title-input {
+    font-size: 22px; font-weight: 700; background: transparent; border: 1px solid transparent;
+    padding: 4px 8px; border-radius: 8px; min-width: 280px; flex: 1;
+  }
+  .title-input:hover, .title-input:focus { border-color: var(--border); background: var(--panel2); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .meta-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 10px; }
+  @media (max-width: 900px) { .meta-row { grid-template-columns: 1fr; } }
+  .meta-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .meta-box label { display: block; font-size: 11.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .meta-box textarea { width: 100%; min-height: 54px; padding: 8px; font-size: 13px; background: var(--bg); }
+  .char-list { display: flex; flex-direction: column; gap: 8px; }
+  .char-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .char-thumb {
+    width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: 0 0 38px;
+    background: var(--bg); border: 1px solid var(--border); display: flex;
+    align-items: center; justify-content: center; font-size: 11px; color: var(--dim);
+  }
+  .char-row .cname { font-weight: 600; min-width: 82px; }
+  .char-row select { flex: 1; padding: 4px 8px; font-size: 12.5px; }
+
+  .shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  .shot-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .shot-media {
+    position: relative; aspect-ratio: 16 / 9; background: #0e101c;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .shot-media img, .shot-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot-media .empty { color: var(--dim); font-size: 13px; text-align: center; padding: 16px; }
+  .shot-badge {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(11,12,20,.82); border: 1px solid rgba(255,255,255,.15);
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  }
+  .dur-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(11,12,20,.82); border: 1px solid rgba(56,189,248,.4); color: var(--accent2);
+    padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  }
+  .shot-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .shot-row { display: flex; gap: 8px; align-items: center; }
+  .shot-row input { flex: 1; padding: 6px 9px; font-size: 13px; }
+  .shot-row select { padding: 5px 8px; font-size: 12.5px; }
+  .shot-body textarea { width: 100%; padding: 7px 9px; font-size: 13px; resize: vertical; }
+  .shot-body .mini-label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .4px; margin-bottom: -4px; }
+  .shot-actions {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    padding: 10px 14px; background: var(--panel2); border-top: 1px solid var(--border);
+  }
+  .shot-actions .spacer { flex: 1; }
+
+  /* ---- Step 3: Screening Room ---- */
+  .screen-card {
+    max-width: 920px; margin: 16px auto; padding: 24px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    text-align: center;
+  }
+  .progress-wrap { margin: 18px 0; text-align: left; }
+  .progress-bar { height: 10px; background: var(--panel2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .3s; }
+  .progress-msg { font-size: 13.5px; color: var(--dim); margin-top: 8px; }
+  .movie-player { width: 100%; max-height: 62vh; border-radius: 12px; background: #000; margin-top: 14px; display: none; }
+  .screen-actions { display: flex; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 50;
+    background: var(--panel2); border: 1px solid var(--accent); color: var(--ink);
+    padding: 10px 16px; border-radius: 12px; font-size: 13.5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); display: none;
+  }
+  .toast.show { display: block; }
+  .toggle-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); cursor: pointer; padding: 0 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span>StoryStudio</span></div>
+  <div class="status-pills" id="statusPills">
+    <span class="pill" id="pLlm"><span class="dot"></span>LLM</span>
+    <span class="pill" id="pTts"><span class="dot"></span>Kokoro TTS</span>
+    <span class="pill" id="pComfy"><span class="dot"></span>5090 ComfyUI</span>
+    <span class="pill" id="pFfmpeg"><span class="dot"></span>FFmpeg</span>
+  </div>
+  <div class="top-actions">
+    <select id="projectSelect"><option value="">Saved Stories...</option></select>
+    <button id="newStoryBtn">+ New Story</button>
+  </div>
+</header>
+
+<div class="steps">
+  <button class="step-tab active" data-view="pitch">1. Pitch</button>
+  <button class="step-tab" data-view="board" id="tabBoard" disabled>2. Storyboard</button>
+  <button class="step-tab" data-view="screen" id="tabScreen" disabled>3. Screening Room</button>
+  <button class="step-tab" data-view="auto" id="tabAuto">4. Auto-Producer (Full Movies)</button>
+</div>
+
+<main>
+  <!-- STEP 1: PITCH -->
+  <section class="view active" id="view-pitch">
+    <div class="pitch-card">
+      <h2>Pitch Your Story</h2>
+      <p class="sub">Describe a skit, drama, or explainer in a couple sentences. Qwen writes the storyboard, Kokoro voices it, and your 5090 paints and animates it.</p>
+
+      <div class="field">
+        <label>Pacing Mode</label>
+        <div class="style-grid" id="pacingGrid" style="grid-template-columns:1fr 1fr;">
+          <div class="style-opt selected" data-pacing="story">
+            <div class="st-name">Story Mode</div>
+            <div class="st-desc">Dialogue-driven scenes, 3–5s shots, classic pacing</div>
+          </div>
+          <div class="style-opt" data-pacing="action">
+            <div class="st-name">Action Sequence</div>
+            <div class="st-desc">Fast 1.2–2.4s cuts, kinetic motion, speed ramps, shake &amp; SFX</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Story Idea</label>
+        <textarea id="premiseInput" placeholder="e.g. Two tired medieval guards debate whether the dragon sitting outside the castle gate technically counts as a workplace safety hazard."></textarea>
+        <div class="chips">
+          <span class="chip" data-idea="Two tired medieval guards on night watch argue over whether the dragon sleeping outside the gate counts as a workplace hazard." data-p="story">Comedy: Medieval Guards</span>
+          <span class="chip" data-idea="An old lighthouse keeper on a distant ocean planet finally receives a radio reply after forty years of silence." data-p="story">Drama: Ocean Lighthouse</span>
+          <span class="chip" data-idea="A charming visual story explaining how a single stray moth inside a 1947 Harvard computer gave us the word 'debugging'." data-p="story">Info: First Computer Bug</span>
+          <span class="chip" data-idea="A cyberpunk courier sprints across neon rain-slicked rooftops while a hunter drone fires plasma bolts behind her, ending with a mid-air leap onto a moving maglev train." data-p="action">Action: Rooftop Chase</span>
+          <span class="chip" data-idea="Two rival samurai clash in a lightning-lit bamboo bridge duel: tense staredown, explosive dash, sparks flying from steel blades, and a slow-motion final strike." data-p="action">Action: Samurai Bridge Duel</span>
+          <span class="chip" data-idea="A young outer-sect cultivator on a misty jade mountain peak awakens an ancient golden sword-qi aura during a lightning tribulation, shattering a rival elder's dark palm strike in slow motion." data-p="action" data-s="donghua">Xianxia: Sword-Qi Awakening</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Genre / Tone</label>
+        <div class="chips" id="genreChips">
+          <span class="chip selected" data-val="Comedy">Comedy</span>
+          <span class="chip" data-val="Drama">Drama</span>
+          <span class="chip" data-val="Informational">Informational</span>
+          <span class="chip" data-val="Sci-Fi">Sci-Fi</span>
+          <span class="chip" data-val="Mystery">Mystery</span>
+          <span class="chip" data-val="Wholesome">Wholesome</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Visual Style</label>
+        <div class="style-grid" id="styleGrid">
+          <div class="style-opt selected" data-val="painterly"><div class="st-name">Painterly Storybook</div><div class="st-desc">Warm brushwork, rich lighting</div></div>
+          <div class="style-opt" data-val="donghua"><div class="st-name">Donghua / Xianxia</div><div class="st-desc">Glowing qi, silk robes, jade peaks</div></div>
+          <div class="style-opt" data-val="ink_wash"><div class="st-name">Wuxia Ink-Wash</div><div class="st-desc">Sumi-e brushwork, crimson &amp; gold</div></div>
+          <div class="style-opt" data-val="anime"><div class="st-name">Anime Cinema</div><div class="st-desc">Ghibli / Shinkai inspired</div></div>
+          <div class="style-opt" data-val="graphic_novel"><div class="st-name">Graphic Novel</div><div class="st-desc">Clean ink lines, bold color</div></div>
+          <div class="style-opt" data-val="pixar3d"><div class="st-name">Stylized 3D</div><div class="st-desc">Appealing animated short</div></div>
+          <div class="style-opt" data-val="watercolor"><div class="st-name">Watercolor Indie</div><div class="st-desc">Hand-painted ink &amp; wash</div></div>
+          <div class="style-opt" data-val="noir"><div class="st-name">Neo-Noir</div><div class="st-desc">Moody contrast &amp; rain</div></div>
+        </div>
+      </div>
+
+      <div class="pitch-footer">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <label style="font-size:13px;color:var(--dim);">Shots:</label>
+          <select id="shotCount">
+            <option value="4">4 shots</option>
+            <option value="6" selected>6 shots</option>
+            <option value="8">8 shots</option>
+            <option value="10">10 shots (Action)</option>
+            <option value="12">12 shots (Action)</option>
+          </select>
+        </div>
+        <button class="primary" id="genScriptBtn">Generate Storyboard &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: STORYBOARD -->
+  <section class="view" id="view-board">
+    <div class="board-head">
+      <div class="board-head-top">
+        <input class="title-input" id="projTitle" value="">
+        <div class="toolbar">
+          <button id="allVoicesBtn">All Voices</button>
+          <button id="allFramesBtn">All Keyframes</button>
+          <select id="renderMode" title="Animation engine for Render Movie">
+            <option value="">Per-shot motion</option>
+            <option value="smart">Smart Auto-Mix (Fastest + Hero Wan)</option>
+            <option value="wan22">All Wan 2.2 5B (Best Faces)</option>
+<option value="wan14">All Wan 14B Turbo (4-Step, ~4x Faster)</option>
+            <option value="sonic">All Sonic Lipsync</option>
+            <option value="kenburns">All Ken Burns (Instant)</option>
+            <option value="ltxv">All LTX-Video</option>
+          </select>
+          <select id="wanSteps" title="Wan 2.2 diffusion steps (lower = faster)">
+            <option value="12">Wan: Fast (12 steps)</option>
+            <option value="16" selected>Wan: Balanced (16 steps)</option>
+            <option value="20">Wan: Max (20 steps)</option>
+          </select>
+          <select id="musicSelect" title="Auto-ducked background music bed"></select>
+          <select id="musicVol" title="Music volume">
+            <option value="subtle">Subtle</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="bold">Bold</option>
+          </select>
+          <button class="sm" id="musicPreviewBtn" title="Preview music bed">Play</button>
+          <label class="toggle-lbl"><input type="checkbox" id="subtitlesToggle" checked> Subtitles</label>
+          <button class="primary" id="renderMovieBtn">Render Movie</button>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-box">
+          <label>Style Bible (applied to every keyframe)</label>
+          <textarea id="styleBible"></textarea>
+        </div>
+        <div class="meta-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;">Cast, Voices &amp; Reference Portraits</label>
+            <button class="sm" id="allRefsBtn" title="Paint consistent character reference portraits first">Paint All Refs</button>
+          </div>
+          <div class="char-list" id="charList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-grid" id="shotGrid"></div>
+
+    <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;">
+      <button id="addShotBtn">+ Add Shot</button>
+      <button class="danger sm" id="deleteProjBtn">Delete Project</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: SCREENING ROOM -->
+  <section class="view" id="view-screen">
+    <div class="screen-card">
+      <h2 id="screenTitle">Screening Room</h2>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-msg" id="progressMsg">Ready to render.</div>
+      </div>
+      <video class="movie-player" id="moviePlayer" controls playsinline></video>
+      <div class="screen-actions">
+        <button id="backToBoardBtn">&larr; Back to Storyboard</button>
+        <a id="downloadLink" style="display:none;text-decoration:none;" download><button class="primary">Download MP4</button></a>
+      </div>
+    </div>
+  </section>
+  <!-- STEP 4: AUTO-PRODUCER -->
+  <section class="view" id="view-auto">
+    <div class="pitch-card">
+      <h2>Autonomous Feature Producer</h2>
+      <p class="sub">Hands-free multi-scene production: writes the Master Bible, paints shared Cast Reference Portraits, renders every scene with Smart Auto-Mix + auto-ducked music, and stitches the full movie. Checkpoints after every scene so it can resume anytime.</p>
+
+      <div class="field">
+        <label>Mode</label>
+        <div class="chips" id="autoModeChips">
+          <span class="chip selected" data-amode="chapter">Adapt Book Chapter (Flowing Script + Exact Dialogue)</span>
+          <span class="chip" data-amode="prompt">Generate Full Movie from Premise</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label id="autoPromptLabel">Paste Book Chapter Text</label>
+        <textarea id="autoPrompt" style="min-height:150px;" placeholder="Paste your book chapter here — StoryStudio preserves your narration, jokes, and dialogue, builds 2–4 flowing continuous scenes, and lays one continuous auto-ducked soundtrack across the entire episode."></textarea>
+      </div>
+
+      <div class="shot-row" style="gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <select id="autoMinutes">
+          <option value="2">~2 min Mini-Short (~5 scenes)</option>
+          <option value="5">~5 min Episode (~12 scenes)</option>
+          <option value="15" selected>~15 min Special (~36 scenes)</option>
+          <option value="30">~30 min Episode (~72 scenes)</option>
+        </select>
+        <select id="autoStyle">
+          <option value="donghua" selected>Donghua / Xianxia</option>
+          <option value="ink_wash">Wuxia Ink-Wash</option>
+          <option value="anime">Anime Cinema</option>
+          <option value="painterly">Painterly Storybook</option>
+          <option value="graphic_novel">Graphic Novel</option>
+          <option value="pixar3d">Stylized 3D</option>
+          <option value="noir">Neo-Noir</option>
+        </select>
+        <select id="autoNarration" title="Narration style">
+          <option value="cinematic" selected>Cinematic (No Narrator — Show, Don't Tell)</option>
+          <option value="sparse">Sparse Narrator (Punchlines Only)</option>
+          <option value="full">Full Narrator (Audiobook Flow)</option>
+        </select>
+        <select id="autoSteps">
+          <option value="12">Wan 2.2: Fast (12 steps)</option>
+          <option value="16" selected>Wan 2.2: Balanced (16 steps)</option>
+          <option value="20">Wan 2.2: Max (20 steps)</option>
+        </select>
+        <button class="primary" id="startAutoBtn">Start Autonomous Production</button>
+      </div>
+
+      <div id="autoList" style="display:flex;flex-direction:column;gap:12px;margin-top:20px;"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let voices = [];
+let sfxList = [];
+let musicTracks = [];
+let currentProject = null;
+let selectedGenre = 'Comedy';
+let selectedStyle = 'painterly';
+let selectedPacing = 'story';
+let pollTimer = null;
+let previewAudio = null;
+let musicAudio = null;
+
+function toast(msg, ms = 3200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+}
+
+document.querySelectorAll('.step-tab').forEach(btn => {
+  btn.addEventListener('click', () => { if (!btn.disabled) showView(btn.dataset.view); });
+});
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+async function refreshStatus() {
+  try {
+    const s = await api('/api/status');
+    setPill('pLlm', s.llm, 'LLM');
+    setPill('pTts', s.tts, 'Kokoro TTS');
+    setPill('pComfy', s.comfy, s.wan14TurboReady ? '5090 Wan14B 4-Step' : (s.wanReady ? '5090 Flux+Wan2.2 FP8' : '5090 ComfyUI'));
+    setPill('pFfmpeg', s.ffmpeg, 'FFmpeg');
+  } catch (e) {}
+}
+function setPill(id, ok, label) {
+  const el = document.getElementById(id);
+  el.className = 'pill ' + (ok ? 'ok' : 'bad');
+  el.innerHTML = '<span class="dot"></span>' + label;
+}
+
+async function refreshProjects() {
+  try {
+    const d = await api('/api/projects');
+    const sel = document.getElementById('projectSelect');
+    const curId = currentProject ? currentProject.id : '';
+    sel.innerHTML = '<option value="">Saved Stories (' + d.projects.length + ')...</option>';
+    for (const p of d.projects) {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.title + ' (' + p.shotCount + ' shots)';
+      if (p.id === curId) o.selected = true;
+      sel.appendChild(o);
+    }
+  } catch (e) {}
+}
+
+// ---- Pitch controls ----
+function setPacing(p) {
+  selectedPacing = p;
+  document.querySelectorAll('#pacingGrid .style-opt').forEach(x => x.classList.toggle('selected', x.dataset.pacing === p));
+  const sc = document.getElementById('shotCount');
+  if (p === 'action' && parseInt(sc.value, 10) < 8) sc.value = '8';
+  if (p === 'story' && parseInt(sc.value, 10) > 8) sc.value = '6';
+}
+document.querySelectorAll('#pacingGrid .style-opt').forEach(opt => {
+  opt.addEventListener('click', () => setPacing(opt.dataset.pacing));
+});
+document.querySelectorAll('[data-idea]').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.getElementById('premiseInput').value = ch.dataset.idea;
+    if (ch.dataset.p) setPacing(ch.dataset.p);
+    if (ch.dataset.s) {
+      selectedStyle = ch.dataset.s;
+      document.querySelectorAll('#styleGrid .style-opt').forEach(x => x.classList.toggle('selected', x.dataset.val === selectedStyle));
+    }
+  });
+});
+document.querySelectorAll('#genreChips .chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('#genreChips .chip').forEach(x => x.classList.remove('selected'));
+    ch.classList.add('selected');
+    selectedGenre = ch.dataset.val;
+  });
+});
+document.querySelectorAll('#styleGrid .style-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('#styleGrid .style-opt').forEach(x => x.classList.remove('selected'));
+    opt.classList.add('selected');
+    selectedStyle = opt.dataset.val;
+  });
+});
+
+document.getElementById('newStoryBtn').addEventListener('click', () => {
+  showView('pitch');
+  document.getElementById('premiseInput').focus();
+});
+
+document.getElementById('projectSelect').addEventListener('change', async (e) => {
+  const pid = e.target.value;
+  if (!pid) return;
+  try {
+    const d = await api('/api/projects/' + pid);
+    openProject(d.project, d.job);
+  } catch (err) { toast('Load failed: ' + err.message); }
+});
+
+document.getElementById('genScriptBtn').addEventListener('click', async () => {
+  const premise = document.getElementById('premiseInput').value.trim();
+  if (!premise) { toast('Enter a story idea first!'); return; }
+  const btn = document.getElementById('genScriptBtn');
+  btn.disabled = true;
+  btn.textContent = 'Writing Storyboard...';
+  try {
+    const d = await api('/api/generate-script', {
+      method: 'POST',
+      body: JSON.stringify({
+        premise,
+        genre: selectedGenre,
+        pacing: selectedPacing,
+        style: selectedStyle,
+        shotCount: parseInt(document.getElementById('shotCount').value, 10),
+      }),
+    });
+    await refreshProjects();
+    openProject(d.project);
+    toast('Storyboard ready! Generate voices & keyframes next.');
+  } catch (err) {
+    toast('Script generation failed: ' + err.message, 5000);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Generate Storyboard &rarr;';
+  }
+});
+
+// ---- Storyboard Rendering ----
+function openProject(proj, job) {
+  currentProject = proj;
+  document.getElementById('tabBoard').disabled = false;
+  document.getElementById('tabScreen').disabled = false;
+  renderBoard();
+  if (proj.movieUrl) {
+    showMovie(proj.movieUrl);
+  }
+  if (job && job.state === 'running') {
+    showView('screen');
+    startJobPoll();
+  } else {
+    showView('board');
+  }
+}
+
+let saveDebounce = null;
+function scheduleSave() {
+  if (!currentProject) return;
+  clearTimeout(saveDebounce);
+  saveDebounce = setTimeout(async () => {
+    try {
+      await api('/api/projects/' + currentProject.id + '/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: currentProject.title,
+          styleBible: currentProject.styleBible,
+          characters: currentProject.characters,
+          shots: currentProject.shots,
+          subtitles: currentProject.subtitles,
+          musicTrack: currentProject.musicTrack,
+          musicVolume: currentProject.musicVolume,
+          wanSteps: currentProject.wanSteps,
+        }),
+      });
+    } catch (e) {}
+  }, 450);
+}
+
+function renderBoard() {
+  const p = currentProject;
+  if (!p) return;
+  document.getElementById('projTitle').value = p.title || '';
+  document.getElementById('styleBible').value = p.styleBible || '';
+  document.getElementById('subtitlesToggle').checked = p.subtitles !== false;
+  document.getElementById('screenTitle').textContent = p.title || 'Screening Room';
+
+  const mSel = document.getElementById('musicSelect');
+  mSel.innerHTML = '<option value="none">Music: None</option>';
+  for (const t of musicTracks) {
+    const o = document.createElement('option');
+    o.value = t.id; o.textContent = 'Music: ' + t.label;
+    if ((p.musicTrack || 'none') === t.id) o.selected = true;
+    mSel.appendChild(o);
+  }
+  document.getElementById('musicVol').value = p.musicVolume || 'balanced';
+  document.getElementById('wanSteps').value = String(p.wanSteps || 16);
+
+  // Cast list with Reference Portraits
+  const charList = document.getElementById('charList');
+  charList.innerHTML = '';
+  for (const c of (p.characters || [])) {
+    const row = document.createElement('div');
+    row.className = 'char-row';
+    if (c.refUrl) {
+      const img = document.createElement('img');
+      img.className = 'char-thumb';
+      img.src = c.refUrl;
+      img.title = c.appearance || c.name;
+      row.appendChild(img);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'char-thumb';
+      ph.textContent = '?';
+      ph.title = 'No reference portrait yet';
+      row.appendChild(ph);
+    }
+    const name = document.createElement('div');
+    name.className = 'cname';
+    name.textContent = c.name || 'Character';
+    const sel = document.createElement('select');
+    for (const v of voices) {
+      const o = document.createElement('option');
+      o.value = v.id; o.textContent = v.label;
+      if (v.id === c.voice) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.addEventListener('change', () => { c.voice = sel.value; scheduleSave(); });
+    const refBtn = document.createElement('button');
+    refBtn.className = 'sm';
+    refBtn.textContent = c.refUrl ? 'Re-roll' : 'Ref';
+    refBtn.title = 'Paint character reference portrait for Flux Redux consistency';
+    refBtn.addEventListener('click', async () => {
+      refBtn.disabled = true; refBtn.textContent = '...';
+      try {
+        await api('/api/projects/' + p.id + '/save', { method: 'POST', body: JSON.stringify({ styleBible: p.styleBible, characters: p.characters }) });
+        const d = await api('/api/projects/' + p.id + '/character-ref', {
+          method: 'POST', body: JSON.stringify({ name: c.name, reroll: Boolean(c.refUrl) })
+        });
+        currentProject = d.project;
+        renderBoard();
+        toast('Reference portrait ready for ' + c.name + '!');
+      } catch (e) { toast('Ref failed: ' + e.message, 5000); }
+      finally { refBtn.disabled = false; }
+    });
+    row.appendChild(name); row.appendChild(sel); row.appendChild(refBtn);
+    charList.appendChild(row);
+  }
+
+  // Shot cards
+  const grid = document.getElementById('shotGrid');
+  grid.innerHTML = '';
+  p.shots.forEach((shot, idx) => {
+    const card = document.createElement('div');
+    card.className = 'shot-card';
+
+    // Media preview
+    const media = document.createElement('div');
+    media.className = 'shot-media';
+    if (shot.clipUrl) {
+      const vid = document.createElement('video');
+      vid.src = shot.clipUrl; vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
+      media.appendChild(vid);
+    } else if (shot.frameUrl) {
+      const img = document.createElement('img');
+      img.src = shot.frameUrl;
+      media.appendChild(img);
+    } else {
+      const emp = document.createElement('div');
+      emp.className = 'empty';
+      emp.textContent = 'No keyframe yet — click Frame to paint on 5090';
+      media.appendChild(emp);
+    }
+    const badge = document.createElement('div');
+    badge.className = 'shot-badge';
+    badge.textContent = 'Shot ' + (idx + 1) + ' · ' + (shot.shotType || 'medium') + (idx > 0 && shot.flow === 'continue' ? ' · ↳ Chained' : '');
+    media.appendChild(badge);
+
+    if (shot.durationSec > 0) {
+      const db = document.createElement('div');
+      db.className = 'dur-badge';
+      db.textContent = shot.durationSec.toFixed(1) + 's';
+      media.appendChild(db);
+    }
+    card.appendChild(media);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'shot-body';
+
+    const r1 = document.createElement('div');
+    r1.className = 'shot-row';
+    const spk = document.createElement('input');
+    spk.placeholder = 'Speaker (empty = silent)';
+    spk.value = shot.speaker || '';
+    spk.addEventListener('input', () => { shot.speaker = spk.value; scheduleSave(); });
+
+    const modeSel = document.createElement('select');
+    [['wan22', 'Wan 2.2 5B'], ['wan14', 'Wan 14B Turbo'], ['sonic', 'Sonic Lipsync'], ['kenburns', 'Ken Burns'], ['ltxv', 'LTX Video']].forEach(([val, lbl]) => {
+      const o = document.createElement('option'); o.value = val; o.textContent = lbl;
+      if ((shot.motionMode || 'wan22') === val) o.selected = true;
+      modeSel.appendChild(o);
+    });
+    modeSel.addEventListener('change', () => { shot.motionMode = modeSel.value; scheduleSave(); });
+
+    const camSel = document.createElement('select');
+    ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'static'].forEach(c => {
+      const o = document.createElement('option'); o.value = c; o.textContent = c;
+      if ((shot.camera || 'zoom-in') === c) o.selected = true;
+      camSel.appendChild(o);
+    });
+    camSel.addEventListener('change', () => { shot.camera = camSel.value; scheduleSave(); });
+
+    r1.appendChild(spk); r1.appendChild(modeSel); r1.appendChild(camSel);
+    body.appendChild(r1);
+
+    // Action FX row: Speed, SFX, Impact Shake, Silent Duration
+    const fxRow = document.createElement('div');
+    fxRow.className = 'shot-row';
+
+    const spdSel = document.createElement('select');
+    spdSel.title = 'Playback speed';
+    [[0.65, '0.65x Slow-Mo'], [1.0, '1x Normal'], [1.3, '1.3x Fast']].forEach(([val, lbl]) => {
+      const o = document.createElement('option'); o.value = String(val); o.textContent = lbl;
+      if (Math.abs((shot.speed || 1.0) - val) < 0.05) o.selected = true;
+      spdSel.appendChild(o);
+    });
+    spdSel.addEventListener('change', () => { shot.speed = parseFloat(spdSel.value); scheduleSave(); });
+
+    const sfxSel = document.createElement('select');
+    sfxSel.title = 'Sound effect';
+    sfxSel.style.flex = '1';
+    const noneOpt = document.createElement('option'); noneOpt.value = ''; noneOpt.textContent = 'SFX: none';
+    sfxSel.appendChild(noneOpt);
+    for (const s of sfxList) {
+      const o = document.createElement('option'); o.value = s.name; o.textContent = 'SFX: ' + s.name;
+      if (shot.sfx === s.name) o.selected = true;
+      sfxSel.appendChild(o);
+    }
+    sfxSel.addEventListener('change', () => {
+      shot.sfx = sfxSel.value; scheduleSave();
+      const found = sfxList.find(x => x.name === shot.sfx);
+      if (found) {
+        if (previewAudio) previewAudio.pause();
+        previewAudio = new Audio(found.wavUrl);
+        previewAudio.play().catch(() => {});
+      }
+    });
+
+    const shakeLbl = document.createElement('label');
+    shakeLbl.className = 'toggle-lbl';
+    shakeLbl.title = 'Add impact camera shake + flash';
+    const shakeChk = document.createElement('input');
+    shakeChk.type = 'checkbox'; shakeChk.checked = Boolean(shot.shake);
+    shakeChk.addEventListener('change', () => { shot.shake = shakeChk.checked; scheduleSave(); });
+    shakeLbl.appendChild(shakeChk);
+    shakeLbl.appendChild(document.createTextNode('Shake'));
+
+    fxRow.appendChild(spdSel); fxRow.appendChild(sfxSel); fxRow.appendChild(shakeLbl);
+    if (idx > 0) {
+      const chainLbl = document.createElement('label');
+      chainLbl.className = 'toggle-lbl';
+      chainLbl.title = 'Continue seamlessly from previous shot last frame (one unbroken camera)';
+      const chainChk = document.createElement('input');
+      chainChk.type = 'checkbox'; chainChk.checked = (shot.flow === 'continue');
+      chainChk.addEventListener('change', () => {
+        shot.flow = chainChk.checked ? 'continue' : 'cut';
+        if (chainChk.checked) shot.motionMode = 'wan22';
+        scheduleSave();
+        renderBoard();
+      });
+      chainLbl.appendChild(chainChk);
+      chainLbl.appendChild(document.createTextNode('Chain'));
+      fxRow.appendChild(chainLbl);
+    }
+    body.appendChild(fxRow);
+
+    const lblD = document.createElement('div'); lblD.className = 'mini-label'; lblD.textContent = 'Dialogue';
+    const dlg = document.createElement('textarea');
+    dlg.rows = 2; dlg.placeholder = '(Silent visual beat)';
+    dlg.value = shot.dialogue || '';
+    dlg.addEventListener('input', () => { shot.dialogue = dlg.value; scheduleSave(); });
+    body.appendChild(lblD); body.appendChild(dlg);
+
+    const lblV = document.createElement('div'); lblV.className = 'mini-label'; lblV.textContent = 'Visual Prompt';
+    const vis = document.createElement('textarea');
+    vis.rows = 2; vis.value = shot.visualPrompt || '';
+    vis.addEventListener('input', () => { shot.visualPrompt = vis.value; scheduleSave(); });
+    body.appendChild(lblV); body.appendChild(vis);
+
+    const lblM = document.createElement('div'); lblM.className = 'mini-label'; lblM.textContent = 'Motion Prompt';
+    const mot = document.createElement('textarea');
+    mot.rows = 1; mot.value = shot.motionPrompt || '';
+    mot.addEventListener('input', () => { shot.motionPrompt = mot.value; scheduleSave(); });
+    body.appendChild(lblM); body.appendChild(mot);
+
+    card.appendChild(body);
+
+    // Actions
+    const acts = document.createElement('div');
+    acts.className = 'shot-actions';
+
+    const btnVoice = document.createElement('button');
+    btnVoice.className = 'sm'; btnVoice.textContent = shot.audioUrl ? 'Play / Re-Voice' : 'Voice';
+    btnVoice.addEventListener('click', async () => {
+      if (shot.audioUrl && !btnVoice.dataset.regen) {
+        if (previewAudio) previewAudio.pause();
+        previewAudio = new Audio(shot.audioUrl);
+        previewAudio.play().catch(() => {});
+        btnVoice.dataset.regen = '1';
+        btnVoice.textContent = 'Re-Voice';
+        return;
+      }
+      btnVoice.disabled = true; btnVoice.textContent = 'Voicing...';
+      try {
+        await api('/api/projects/' + p.id + '/save', { method: 'POST', body: JSON.stringify({ shots: p.shots, characters: p.characters }) });
+        const d = await api('/api/projects/' + p.id + '/tts', { method: 'POST', body: JSON.stringify({ shotId: shot.id }) });
+        currentProject = d.project;
+        renderBoard();
+        const updated = currentProject.shots.find(x => x.id === shot.id);
+        if (updated && updated.audioUrl) {
+          if (previewAudio) previewAudio.pause();
+          previewAudio = new Audio(updated.audioUrl);
+          previewAudio.play().catch(() => {});
+        }
+      } catch (e) { toast('TTS failed: ' + e.message); }
+      finally { btnVoice.disabled = false; }
+    });
+
+    const btnFrame = document.createElement('button');
+    btnFrame.className = 'sm'; btnFrame.textContent = shot.frameUrl ? 'Re-roll Frame' : 'Paint Frame';
+    btnFrame.addEventListener('click', async () => {
+      btnFrame.disabled = true; btnFrame.textContent = 'Painting...';
+      try {
+        await api('/api/projects/' + p.id + '/save', { method: 'POST', body: JSON.stringify({ styleBible: p.styleBible, shots: p.shots }) });
+        const d = await api('/api/projects/' + p.id + '/frame', {
+          method: 'POST', body: JSON.stringify({ shotId: shot.id, reroll: Boolean(shot.frameUrl) })
+        });
+        currentProject = d.project;
+        renderBoard();
+      } catch (e) { toast('Frame failed: ' + e.message, 5000); }
+      finally { btnFrame.disabled = false; }
+    });
+
+    const btnAnim = document.createElement('button');
+    btnAnim.className = 'sm'; btnAnim.textContent = 'Animate';
+    btnAnim.disabled = !shot.frameUrl;
+    btnAnim.addEventListener('click', async () => {
+      btnAnim.disabled = true; btnAnim.textContent = 'Animating...';
+      try {
+        await api('/api/projects/' + p.id + '/save', { method: 'POST', body: JSON.stringify({ shots: p.shots }) });
+        const d = await api('/api/projects/' + p.id + '/animate', {
+          method: 'POST', body: JSON.stringify({ shotId: shot.id })
+        });
+        currentProject = d.project;
+        renderBoard();
+      } catch (e) { toast('Animate failed: ' + e.message, 5000); }
+      finally { btnAnim.disabled = false; }
+    });
+
+    const spacer = document.createElement('div'); spacer.className = 'spacer';
+    const btnDel = document.createElement('button');
+    btnDel.className = 'sm danger'; btnDel.textContent = 'Delete';
+    btnDel.addEventListener('click', () => {
+      if (p.shots.length <= 1) return;
+      p.shots.splice(idx, 1);
+      scheduleSave();
+      renderBoard();
+    });
+
+    acts.appendChild(btnVoice); acts.appendChild(btnFrame); acts.appendChild(btnAnim);
+    acts.appendChild(spacer); acts.appendChild(btnDel);
+    card.appendChild(acts);
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('projTitle').addEventListener('input', (e) => {
+  if (!currentProject) return;
+  currentProject.title = e.target.value;
+  scheduleSave();
+});
+document.getElementById('styleBible').addEventListener('input', (e) => {
+  if (!currentProject) return;
+  currentProject.styleBible = e.target.value;
+  scheduleSave();
+});
+document.getElementById('subtitlesToggle').addEventListener('change', (e) => {
+  if (!currentProject) return;
+  currentProject.subtitles = e.target.checked;
+  scheduleSave();
+});
+
+function stopMusicPreview() {
+  if (musicAudio) { musicAudio.pause(); musicAudio = null; }
+  document.getElementById('musicPreviewBtn').textContent = 'Play';
+}
+document.getElementById('musicSelect').addEventListener('change', (e) => {
+  if (!currentProject) return;
+  currentProject.musicTrack = e.target.value;
+  stopMusicPreview();
+  scheduleSave();
+});
+document.getElementById('musicVol').addEventListener('change', (e) => {
+  if (!currentProject) return;
+  currentProject.musicVolume = e.target.value;
+  scheduleSave();
+});
+document.getElementById('wanSteps').addEventListener('change', (e) => {
+  if (!currentProject) return;
+  currentProject.wanSteps = parseInt(e.target.value, 10) || 16;
+  scheduleSave();
+});
+document.getElementById('musicPreviewBtn').addEventListener('click', () => {
+  if (musicAudio) { stopMusicPreview(); return; }
+  const id = document.getElementById('musicSelect').value;
+  const track = musicTracks.find(t => t.id === id);
+  if (!track) { toast('Select a music bed first.'); return; }
+  musicAudio = new Audio(track.url);
+  musicAudio.loop = true;
+  musicAudio.volume = 0.5;
+  musicAudio.onended = stopMusicPreview;
+  musicAudio.play().catch(() => {});
+  document.getElementById('musicPreviewBtn').textContent = 'Stop';
+});
+
+document.getElementById('addShotBtn').addEventListener('click', () => {
+  if (!currentProject) return;
+  currentProject.shots.push({
+    id: 'shot_' + Date.now().toString(36),
+    shotType: 'medium',
+    camera: 'zoom-in',
+    visualPrompt: '',
+    motionPrompt: 'subtle cinematic motion',
+    speaker: (currentProject.characters[0] && currentProject.characters[0].name) || '',
+    dialogue: '',
+    durationHint: 1.8,
+    pauseAfter: 0.2,
+    speed: 1.0,
+    shake: false,
+    sfx: '',
+    motionMode: 'wan22',
+    seed: Math.floor(Math.random() * 900000) + 1000,
+    frameUrl: null, audioUrl: null, clipUrl: null, durationSec: 0,
+  });
+  scheduleSave();
+  renderBoard();
+});
+
+document.getElementById('deleteProjBtn').addEventListener('click', async () => {
+  if (!currentProject || !confirm('Delete this project?')) return;
+  try {
+    await api('/api/projects/' + currentProject.id, { method: 'DELETE' });
+    currentProject = null;
+    document.getElementById('tabBoard').disabled = true;
+    document.getElementById('tabScreen').disabled = true;
+    await refreshProjects();
+    showView('pitch');
+    toast('Project deleted.');
+  } catch (e) { toast('Delete failed: ' + e.message); }
+});
+
+document.getElementById('allRefsBtn').addEventListener('click', async () => {
+  if (!currentProject || !(currentProject.characters || []).length) return;
+  const btn = document.getElementById('allRefsBtn');
+  btn.disabled = true; btn.textContent = 'Painting Refs...';
+  try {
+    await api('/api/projects/' + currentProject.id + '/save', {
+      method: 'POST', body: JSON.stringify({ styleBible: currentProject.styleBible, characters: currentProject.characters })
+    });
+    const d = await api('/api/projects/' + currentProject.id + '/character-ref', { method: 'POST', body: '{}' });
+    currentProject = d.project;
+    renderBoard();
+    toast('All cast reference portraits ready! Now paint keyframes.');
+  } catch (e) { toast('Cast refs failed: ' + e.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = 'Paint All Refs'; }
+});
+
+document.getElementById('allVoicesBtn').addEventListener('click', async () => {
+  if (!currentProject) return;
+  const btn = document.getElementById('allVoicesBtn');
+  btn.disabled = true; btn.textContent = 'Generating Voices...';
+  try {
+    await api('/api/projects/' + currentProject.id + '/save', {
+      method: 'POST', body: JSON.stringify({ shots: currentProject.shots, characters: currentProject.characters })
+    });
+    const d = await api('/api/projects/' + currentProject.id + '/tts', { method: 'POST', body: '{}' });
+    currentProject = d.project;
+    renderBoard();
+    toast('All voices generated!');
+  } catch (e) { toast('Voices failed: ' + e.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = 'All Voices'; }
+});
+
+document.getElementById('allFramesBtn').addEventListener('click', async () => {
+  if (!currentProject) return;
+  const btn = document.getElementById('allFramesBtn');
+  btn.disabled = true; btn.textContent = 'Painting Keyframes...';
+  try {
+    await api('/api/projects/' + currentProject.id + '/save', {
+      method: 'POST', body: JSON.stringify({ styleBible: currentProject.styleBible, shots: currentProject.shots })
+    });
+    for (let i = 0; i < currentProject.shots.length; i++) {
+      const s = currentProject.shots[i];
+      if (s.frameUrl) continue;
+      btn.textContent = `Painting ${i + 1}/${currentProject.shots.length}...`;
+      const d = await api('/api/projects/' + currentProject.id + '/frame', {
+        method: 'POST', body: JSON.stringify({ shotId: s.id })
+      });
+      currentProject = d.project;
+      renderBoard();
+    }
+    toast('All keyframes ready!');
+  } catch (e) { toast('Keyframe error: ' + e.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = 'All Keyframes'; }
+});
+
+// ---- Step 3: Render Movie ----
+document.getElementById('renderMovieBtn').addEventListener('click', async () => {
+  if (!currentProject) return;
+  try {
+    await api('/api/projects/' + currentProject.id + '/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: currentProject.title,
+        styleBible: currentProject.styleBible,
+        characters: currentProject.characters,
+        shots: currentProject.shots,
+        subtitles: currentProject.subtitles,
+        musicTrack: currentProject.musicTrack,
+        musicVolume: currentProject.musicVolume,
+        wanSteps: currentProject.wanSteps,
+      }),
+    });
+    const motionMode = document.getElementById('renderMode').value || null;
+    await api('/api/projects/' + currentProject.id + '/render', {
+      method: 'POST',
+      body: JSON.stringify({ motionMode }),
+    });
+    document.getElementById('moviePlayer').style.display = 'none';
+    document.getElementById('downloadLink').style.display = 'none';
+    showView('screen');
+    startJobPoll();
+  } catch (e) { toast('Render start failed: ' + e.message, 5000); }
+});
+
+document.getElementById('backToBoardBtn').addEventListener('click', () => showView('board'));
+
+function showMovie(url) {
+  const player = document.getElementById('moviePlayer');
+  player.src = url;
+  player.style.display = 'block';
+  const dl = document.getElementById('downloadLink');
+  dl.href = url;
+  dl.download = (currentProject && currentProject.title ? currentProject.title.replace(/[^a-z0-9]+/gi, '_') : 'story') + '.mp4';
+  dl.style.display = 'inline-block';
+}
+
+function startJobPoll() {
+  clearInterval(pollTimer);
+  const poll = async () => {
+    if (!currentProject) return;
+    try {
+      const j = await api('/api/projects/' + currentProject.id + '/job');
+      document.getElementById('progressFill').style.width = (j.progress || 0) + '%';
+      document.getElementById('progressMsg').textContent = j.message || j.state;
+      if (j.state === 'done') {
+        clearInterval(pollTimer);
+        if (j.movieUrl) {
+          currentProject.movieUrl = j.movieUrl;
+          showMovie(j.movieUrl);
+          document.getElementById('moviePlayer').play().catch(() => {});
+        }
+        // Reload project so shot previews & durations update
+        const d = await api('/api/projects/' + currentProject.id);
+        currentProject = d.project;
+        renderBoard();
+        refreshProjects();
+      } else if (j.state === 'error') {
+        clearInterval(pollTimer);
+        toast('Render error: ' + (j.error || 'unknown'), 6000);
+      }
+    } catch (e) {}
+  };
+  poll();
+  pollTimer = setInterval(poll, 1200);
+}
+
+// ---- Step 4: Auto-Producer ----
+let autoPollTimer = null;
+
+async function refreshAutoList() {
+  try {
+    const d = await api('/api/produce');
+    const list = document.getElementById('autoList');
+    list.innerHTML = '';
+    const eps = d.episodes || [];
+    if (!eps.length) {
+      list.innerHTML = '<div style="color:var(--dim);font-size:13.5px;">No autonomous productions yet. Enter a prompt above (or ask Antigravity to trigger /api/produce).</div>';
+      return;
+    }
+    let anyRunning = false;
+    for (const ep of eps) {
+      if (ep.state === 'running') anyRunning = true;
+      const box = document.createElement('div');
+      box.className = 'meta-box';
+      box.innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">` +
+          `<strong>${ep.title || 'Planning...'}</strong>` +
+          `<span style="font-size:12px;color:var(--accent2);">${ep.state.toUpperCase()} · ${ep.scenesDone}/${ep.scenesTotal || '?'} scenes · ${ep.progress || 0}%</span>` +
+        `</div>` +
+        `<div class="progress-bar" style="margin-bottom:6px;"><div class="progress-fill" style="width:${ep.progress || 0}%"></div></div>` +
+        `<div style="font-size:12.5px;color:var(--dim);margin-bottom:8px;">${ep.message || ''}</div>`;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;';
+      if (ep.state === 'error') {
+        const rb = document.createElement('button');
+        rb.className = 'sm primary'; rb.textContent = 'Resume from Last Scene';
+        rb.addEventListener('click', async () => {
+          await api('/api/produce/' + ep.id + '/resume', { method: 'POST', body: '{}' });
+          toast('Resuming ' + ep.title + '...');
+          refreshAutoList();
+        });
+        row.appendChild(rb);
+      }
+      if (ep.movieUrl) {
+        const vid = document.createElement('video');
+        vid.src = ep.movieUrl; vid.controls = true; vid.playsInline = true;
+        vid.style.cssText = 'width:100%;max-height:360px;border-radius:10px;background:#000;margin-top:8px;';
+        box.appendChild(vid);
+        const a = document.createElement('a');
+        a.href = ep.movieUrl; a.download = (ep.title || 'movie').replace(/[^a-z0-9]+/gi, '_') + '.mp4';
+        a.innerHTML = '<button class="sm primary">Download Feature MP4</button>';
+        row.appendChild(a);
+      }
+      box.appendChild(row);
+      list.appendChild(box);
+    }
+    if (anyRunning && !autoPollTimer) {
+      autoPollTimer = setInterval(refreshAutoList, 4000);
+    } else if (!anyRunning && autoPollTimer) {
+      clearInterval(autoPollTimer); autoPollTimer = null;
+    }
+  } catch (e) {}
+}
+
+let autoMode = 'chapter';
+document.querySelectorAll('#autoModeChips .chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('#autoModeChips .chip').forEach(x => x.classList.remove('selected'));
+    ch.classList.add('selected');
+    autoMode = ch.dataset.amode;
+    document.getElementById('autoPromptLabel').textContent = autoMode === 'chapter'
+      ? 'Paste Book Chapter Text'
+      : 'Full Movie / Episode Premise';
+    document.getElementById('autoMinutes').style.display = autoMode === 'chapter' ? 'none' : '';
+  });
+});
+document.getElementById('autoMinutes').style.display = 'none';
+
+document.getElementById('tabAuto').addEventListener('click', refreshAutoList);
+document.getElementById('startAutoBtn').addEventListener('click', async () => {
+  const prompt = document.getElementById('autoPrompt').value.trim();
+  if (!prompt) { toast('Enter a chapter or movie prompt first!'); return; }
+  const btn = document.getElementById('startAutoBtn');
+  btn.disabled = true; btn.textContent = 'Starting...';
+  try {
+    if (autoMode === 'chapter') {
+      await api('/api/adapt-chapter', {
+        method: 'POST',
+        body: JSON.stringify({
+          chapterText: prompt,
+          style: document.getElementById('autoStyle').value,
+          wanSteps: parseInt(document.getElementById('autoSteps').value, 10),
+          narration: document.getElementById('autoNarration').value,
+        }),
+      });
+    } else {
+      await api('/api/produce', {
+        method: 'POST',
+        body: JSON.stringify({
+          prompt,
+          durationMinutes: parseFloat(document.getElementById('autoMinutes').value),
+          style: document.getElementById('autoStyle').value,
+          wanSteps: parseInt(document.getElementById('autoSteps').value, 10),
+        }),
+      });
+    }
+    toast('Autonomous production started!');
+    refreshAutoList();
+  } catch (e) { toast('Start failed: ' + e.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = 'Start Autonomous Production'; }
+});
+
+// ---- Init ----
+(async () => {
+  try {
+    const [v, sx, ms] = await Promise.all([api('/api/voices'), api('/api/sfx'), api('/api/music')]);
+    voices = v.voices || [];
+    sfxList = sx.sfx || [];
+    musicTracks = ms.tracks || [];
+  } catch (e) {}
+  refreshStatus();
+  refreshProjects();
+  setInterval(refreshStatus, 15000);
+})();
+</script>
+</body>
+</html>

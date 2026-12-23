@@ -1,0 +1,5 @@
+﻿# Generated content
+episodes/
+projects/
+__pycache__/
+*.pyc
